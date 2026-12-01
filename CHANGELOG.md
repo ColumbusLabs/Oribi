@@ -10,6 +10,8 @@ All notable changes to Oribi are recorded here.
 
 ### Fixed
 
+- Name refund averages per order after the refund column (for example `refund_amount_per_order`) instead of the generic `average_order_value`; revenue in the same frame still qualifies. (#277)
+
 - Withhold temporal-gap warnings when repeated event timestamps dominate cadence evidence, while keeping shared-gap detection for aligned panels. (#261)
 
 - Prefer an independently unique native timestamp over redundant timestamp composites when estimating grain, while retaining the composite candidates for diagnostics. (#260)

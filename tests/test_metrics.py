@@ -168,6 +168,54 @@ def test_explicit_order_revenue_keeps_average_order_value_beside_freight():
     assert _metric(context, "freight_value_per_order").label == "Freight value per order"
 
 
+_REFUND_ORDER_IDS = [101, 102, 103]
+_REFUND_AMOUNTS = [0.0, 10.0, 15.0]
+
+
+@pytest.mark.parametrize("measure", ["refund_amount", "refunds_total"])
+def test_refund_only_value_is_named_per_order_not_average_order_value(measure):
+    frame = pd.DataFrame({"order_id": _REFUND_ORDER_IDS, measure: _REFUND_AMOUNTS})
+    context = inspect(frame)
+
+    _assert_no_generic_order_value(context)
+    metric = _metric(context, f"{measure}_per_order")
+    assert metric.kind == "measure_per_entity"
+    assert metric.label == f"{measure.replace('_', ' ').capitalize()} per order"
+    assert metric.sql == f"SUM({measure}) / NULLIF(COUNT(DISTINCT order_id), 0)"
+    assert _eval_sql(frame, metric.sql) == pytest.approx(25.0 / 3)
+    total = _metric(context, f"total_{measure}")
+    assert _eval_sql(frame, total.sql) == pytest.approx(25.0)
+
+
+def test_revenue_only_orders_keep_average_order_value():
+    frame = pd.DataFrame({"order_id": _REFUND_ORDER_IDS, "revenue": [40.0, 25.0, 60.0]})
+    context = inspect(frame)
+
+    aov = _metric(context, "average_order_value")
+    assert aov.columns == ("revenue", "order_id")
+    assert _eval_sql(frame, aov.sql) == pytest.approx(125.0 / 3)
+
+
+def test_revenue_beside_refunds_keeps_average_order_value_on_revenue():
+    frame = pd.DataFrame(
+        {
+            "order_id": _REFUND_ORDER_IDS,
+            "revenue": [40.0, 25.0, 60.0],
+            "refund_amount": _REFUND_AMOUNTS,
+        }
+    )
+    context = inspect(frame)
+
+    aov = _metric(context, "average_order_value")
+    assert aov.label == "Average order value"
+    assert aov.columns == ("revenue", "order_id")
+    assert aov.sql == "SUM(revenue) / NULLIF(COUNT(DISTINCT order_id), 0)"
+    refunds = _metric(context, "refund_amount_per_order")
+    assert refunds.label == "Refund amount per order"
+    assert _eval_sql(frame, refunds.sql) == pytest.approx(25.0 / 3)
+    assert _eval_sql(frame, _metric(context, "total_refund_amount").sql) == pytest.approx(25.0)
+
+
 def test_integer_measure_division_avoids_integer_truncation_in_sql():
     frame = pd.DataFrame(
         {

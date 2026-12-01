@@ -204,6 +204,9 @@ _NON_VALUE_MEASURE_TOKENS = {
     "freight",
     "shipping",
     "postage",
+    # Refunds are money returned on an order, not the value of the order.
+    "refund",
+    "refunds",
 }
 _QUANTITY_TOKENS = {"qty", "quantity", "units", "items"}
 _REVENUE_TOKENS = ("revenue", "sales")
